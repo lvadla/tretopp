@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { html } from 'hono/html'
+import { html, raw } from 'hono/html'
 import {
   CAPACITY_PEAK_COUNT,
   CAPACITY_SURCHARGE_KR,
@@ -28,9 +28,7 @@ const monthLabel = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
   month: 'long',
 })
-const stylesheet = Bun.file(new URL('../public/style.css', import.meta.url))
-
-app.get('/style.css', () => new Response(stylesheet))
+const stylesheet = await Bun.file(new URL('../public/style.css', import.meta.url)).text()
 
 app.get('/', (c) => {
   const current = Temporal.Now.plainDateISO(ELVIA_BILLING_TIME_ZONE).toPlainYearMonth()
@@ -53,15 +51,15 @@ app.get('/', (c) => {
             <meta charset="utf-8" />
             <meta name="viewport" content="width=device-width, initial-scale=1" />
             <title>Tretopp</title>
-            <link rel="stylesheet" href="/style.css" />
+            <style>{raw(stylesheet)}</style>
           </head>
           <body>
             <main>
               <h1>Tretopp / Elvia</h1>
               <nav aria-label="Choose month">
-                <span>{previous && <a href={`/?month=${previous}`}>← Prev</a>}</span>
+                <span>{previous && <a href={`?month=${previous}`}>← Prev</a>}</span>
                 <strong>{monthLabel.format(new Date(`${requested}-01T00:00:00Z`))}</strong>
-                <span>{next && <a href={`/?month=${next}`}>Next →</a>}</span>
+                <span>{next && <a href={`?month=${next}`}>Next →</a>}</span>
               </nav>
               <section aria-labelledby="capacity-fee">
                 <h2 id="capacity-fee">Elvia capacity fee</h2>

@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { html, raw } from 'hono/html'
+import { capacityFeesForMonth } from './capacity-fees'
 import {
   CAPACITY_PEAK_COUNT,
   ELVIA_BILLING_TIME_ZONE,
@@ -19,9 +20,18 @@ const months = exportPath
   ? parseElviaExport(await Bun.file(exportPath).text())
   : new Map<string, HourlyReading[]>()
 const firstExportMonth = [...months.keys()].sort()[0]
-const usageFormatter = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 })
+const numberFormatter = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 })
 const stylesheet = await Bun.file(new URL('../public/style.css', import.meta.url)).text()
 const timestampAges = await Bun.file(new URL('../public/timestamp-ages.js', import.meta.url)).text()
+
+function TierPrice({ fee }: { fee: number | undefined }) {
+  return fee == null ? null : (
+    <>
+      {' '}
+      <span class="tier-price">({numberFormatter.format(fee)} kr)</span>
+    </>
+  )
+}
 
 app.get('/', async (c) => {
   const now = Temporal.Now.zonedDateTimeISO(ELVIA_BILLING_TIME_ZONE)
@@ -40,6 +50,7 @@ app.get('/', async (c) => {
   const apiMonth = canReadApi ? await readElviaMonth?.(month, now) : undefined
   const readings = apiMonth?.readings ?? months.get(requested) ?? []
   const status = calculateMonthlyCapacityTier(requested, readings, new Date(now.epochMilliseconds))
+  const capacityFees = capacityFeesForMonth(requested)
   const latestHour = readings.at(-1)?.start
   const readingsThrough = latestHour && new Date(+latestHour + 3_600_000)
   const renderedAt = new Date()
@@ -109,7 +120,10 @@ app.get('/', async (c) => {
                 </span>
               </nav>
               <section aria-labelledby="capacity-fee">
-                <h2 id="capacity-fee">Capacity tier{latestHour ? `: ${status.tier}` : ''}</h2>
+                <h2 id="capacity-fee">
+                  Capacity tier{latestHour ? `: ${status.tier}` : ''}
+                  {latestHour && <TierPrice fee={capacityFees?.[status.tier - 1]} />}
+                </h2>
                 {!latestHour ? (
                   <p>No meter readings for this month.</p>
                 ) : (
@@ -131,6 +145,7 @@ app.get('/', async (c) => {
                       <>
                         <p>
                           <strong>Next tier: {status.tier + 1}</strong>
+                          <TierPrice fee={capacityFees?.[status.tier]} />
                         </p>
                         <p>
                           Next tier’s average: {status.nextTier.above ? 'above ' : ''}
@@ -143,7 +158,7 @@ app.get('/', async (c) => {
                     ) : (
                       <p>Highest tier.</p>
                     )}
-                    <p>Month usage: {usageFormatter.format(status.monthlyUsageWh / 1_000)} kWh</p>
+                    <p>Month usage: {numberFormatter.format(status.monthlyUsageWh / 1_000)} kWh</p>
                   </>
                 )}
               </section>

@@ -64,8 +64,14 @@ section {
   justify-self: end;
 }
 
-.daily-peaks .other-peak {
+.daily-peaks .other-peak,
+.tier-price {
   color: GrayText;
+}
+
+.tier-price {
+  font-weight: normal;
+  white-space: nowrap;
 }
 
 table {

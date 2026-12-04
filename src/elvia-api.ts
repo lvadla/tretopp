@@ -38,39 +38,43 @@ export async function fetchElviaMeterValues(token: string, start: Date, end: Dat
   return values
 }
 
+const refreshIntervalMs = 15 * 60_000
+const completedMonthTtlMs = 24 * 60 * 60_000
+
 type LiveMonth = {
   readings: HourlyReading[]
   fetchedAt: Date
 }
 
+type CachedMonth = {
+  retryAt: number
+  result?: LiveMonth
+  pending?: Promise<LiveMonth | undefined>
+}
+
 export function createElviaMonthReader(token: string) {
-  let cache:
-    | {
-        monthStart: number
-        retryAt: number
-        result?: LiveMonth
-        pending?: Promise<LiveMonth | undefined>
-      }
-    | undefined
+  const cache = new Map<number, CachedMonth>()
 
-  return async (now: Temporal.ZonedDateTime) => {
-    const start = now.with({ day: 1 }).startOfDay()
-    const end = now.round({ smallestUnit: 'hour', roundingMode: 'floor' })
-    if (end.epochMilliseconds <= start.epochMilliseconds) return undefined
+  return async (month: Temporal.PlainYearMonth, now: Temporal.ZonedDateTime) => {
+    const start = month.toPlainDate({ day: 1 }).toZonedDateTime(now.timeZoneId).epochMilliseconds
+    const monthEnd = month
+      .add({ months: 1 })
+      .toPlainDate({ day: 1 })
+      .toZonedDateTime(now.timeZoneId)
+    const lastFullHour = now.round({
+      smallestUnit: 'hour',
+      roundingMode: 'floor',
+    }).epochMilliseconds
+    const end = Math.min(monthEnd.epochMilliseconds, lastFullHour)
+    if (end <= start) return undefined
 
-    const entry =
-      cache?.monthStart === start.epochMilliseconds
-        ? cache
-        : (cache = { monthStart: start.epochMilliseconds, retryAt: 0 })
+    const entry: CachedMonth = cache.get(start) ?? { retryAt: 0 }
+    cache.set(start, entry)
     if (entry.pending) return entry.pending
     if (now.epochMilliseconds < entry.retryAt) return entry.result
 
-    entry.retryAt = now.epochMilliseconds + 15 * 60_000
-    entry.pending = fetchElviaMeterValues(
-      token,
-      new Date(start.epochMilliseconds),
-      new Date(end.epochMilliseconds),
-    )
+    entry.retryAt = now.epochMilliseconds + refreshIntervalMs
+    entry.pending = fetchElviaMeterValues(token, new Date(start), new Date(end))
       .then((data) => {
         if (data.resolutionMinutes !== 60) throw new Error('Expected hourly Elvia readings.')
         const readings = data.timeSeries.flatMap((row) => {
@@ -81,7 +85,13 @@ export function createElviaMonthReader(token: string) {
           }
           return [{ start, wattHours: Math.round(row.value * 1_000) }]
         })
+        if (!readings.length) throw new Error('Elvia returned no usable readings.')
         readings.sort((a, b) => +a.start - +b.start)
+        if (
+          readings.at(-1)?.start.getTime() === monthEnd.subtract({ hours: 1 }).epochMilliseconds
+        ) {
+          entry.retryAt = now.epochMilliseconds + completedMonthTtlMs
+        }
         return (entry.result = { readings, fetchedAt: new Date() })
       })
       .catch(() => entry.result)

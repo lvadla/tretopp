@@ -21,9 +21,9 @@ bun run check:format  # Check formatting without changing files
 bun run check:types   # Check TypeScript types
 ```
 
-## Refresh the current month from Elvia
+## Fetch readings from Elvia
 
-Set `ELVIA_API_TOKEN` in your environment or the Git-ignored `.env` before starting the app. Use a MeterValue token for one meter. Tretopp refreshes the current month on request, at most once every 15 minutes. If Elvia cannot be reached, the app keeps the last successful result in memory or falls back to the export.
+Set `ELVIA_API_TOKEN` in your environment or the Git-ignored `.env` before starting the app. Use a MeterValue token for one meter. Tretopp fetches a month when you open it. It caches current readings for 15 minutes and completed months for 24 hours. If Elvia cannot be reached, the app keeps the last successful result in memory or falls back to the export.
 
 ## Preview an Elvia export
 
@@ -33,4 +33,4 @@ Download hourly JSON from **Last ned historikk** in Elvia Min side. Set `ELVIA_E
 ELVIA_EXPORT=/absolute/path/to/export.json bun run dev
 ```
 
-The app reads the export at startup. Older months use the export; so does the current month if no API token is configured or no API readings have been fetched. Restart to use a newer file. Keep exports and API tokens out of Git.
+The app reads the export at startup and uses it when API readings aren’t available. Restart to use a newer file. Keep exports and API tokens out of Git.

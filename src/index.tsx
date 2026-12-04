@@ -17,7 +17,7 @@ const exportPath = Bun.env.ELVIA_EXPORT
 const months = exportPath
   ? parseElviaExport(await Bun.file(exportPath).text())
   : new Map<string, HourlyReading[]>()
-const firstMonth = [...months.keys()].sort()[0]
+const firstExportMonth = [...months.keys()].sort()[0]
 const osloTime = new Intl.DateTimeFormat('en-GB', {
   timeZone: ELVIA_BILLING_TIME_ZONE,
   day: 'numeric',
@@ -62,15 +62,23 @@ app.get('/', async (c) => {
   }
   const month = Temporal.PlainYearMonth.from(requested)
   const isCurrentMonth = requested === current.toString()
-  const live = isCurrentMonth ? await readElviaMonth?.(now) : undefined
-  const readings = live?.readings ?? months.get(requested) ?? []
+  // Elvia allows requests up to three years back; the oldest partial month is export-only.
+  const firstApiMonth = readElviaMonth
+    ? current.subtract({ years: 3 }).add({ months: 1 }).toString()
+    : undefined
+  const canReadApi = firstApiMonth !== undefined && requested >= firstApiMonth
+  const apiMonth = canReadApi ? await readElviaMonth?.(month, now) : undefined
+  const readings = apiMonth?.readings ?? months.get(requested) ?? []
   const status = calculateMonthlyCapacityTier(requested, readings, new Date(now.epochMilliseconds))
   const latestHour = readings.at(-1)?.start
   const readingsThrough = latestHour && new Date(+latestHour + 3_600_000)
   const renderedAt = new Date()
+  const firstMonth = [firstExportMonth, firstApiMonth]
+    .filter((month) => month !== undefined)
+    .sort()[0]
   const previous =
     requested > (firstMonth ?? requested) ? month.subtract({ months: 1 }).toString() : null
-  const next = requested < current.toString() ? month.add({ months: 1 }).toString() : null
+  const next = isCurrentMonth ? null : month.add({ months: 1 }).toString()
 
   return c.html(
     html`<!doctype html>${(
@@ -91,12 +99,12 @@ app.get('/', async (c) => {
                   </time>
                   <span data-age="" />
                 </dd>
-                {live && (
+                {apiMonth && (
                   <>
                     <dt>Data fetched:</dt>
                     <dd>
-                      <time datetime={live.fetchedAt.toISOString()}>
-                        {formatTimestamp(live.fetchedAt, renderedAt)}
+                      <time datetime={apiMonth.fetchedAt.toISOString()}>
+                        {formatTimestamp(apiMonth.fetchedAt, renderedAt)}
                       </time>
                       <span data-age="" />
                     </dd>
@@ -167,9 +175,9 @@ app.get('/', async (c) => {
                   </>
                 )}
               </section>
-              {readElviaMonth && next === null && !live && (
+              {canReadApi && !apiMonth && (
                 <p class="source">
-                  Live readings unavailable{latestHour ? '; showing export data.' : '.'}
+                  API data unavailable{latestHour ? '; showing export data.' : '.'}
                 </p>
               )}
               {latestHour && (

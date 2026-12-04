@@ -6,9 +6,12 @@ import {
   calculateMonthlyCapacityTier,
   type HourlyReading,
 } from './capacity-tier'
+import { createElviaMonthReader } from './elvia-api'
 import { parseElviaExport } from './elvia-export'
 
 const app = new Hono()
+const elviaToken = Bun.env.ELVIA_API_TOKEN?.trim()
+const readElviaMonth = elviaToken ? createElviaMonthReader(elviaToken) : undefined
 const exportPath = Bun.env.ELVIA_EXPORT
 const months = exportPath
   ? parseElviaExport(await Bun.file(exportPath).text())
@@ -28,7 +31,7 @@ const monthLabel = new Intl.DateTimeFormat('en-GB', {
 })
 const stylesheet = await Bun.file(new URL('../public/style.css', import.meta.url)).text()
 
-app.get('/', (c) => {
+app.get('/', async (c) => {
   const now = Temporal.Now.zonedDateTimeISO(ELVIA_BILLING_TIME_ZONE)
   const current = now.toPlainDate().toPlainYearMonth()
   const requested = c.req.query('month') ?? current.toString()
@@ -37,7 +40,8 @@ app.get('/', (c) => {
   }
   const month = Temporal.PlainYearMonth.from(requested)
   const isCurrentMonth = requested === current.toString()
-  const readings = months.get(requested) ?? []
+  const live = isCurrentMonth ? await readElviaMonth?.(now) : undefined
+  const readings = live?.readings ?? months.get(requested) ?? []
   const status = calculateMonthlyCapacityTier(requested, readings, new Date(now.epochMilliseconds))
   const latestHour = readings.at(-1)?.start
   const previous =
@@ -92,6 +96,11 @@ app.get('/', (c) => {
                   </>
                 )}
               </section>
+              {readElviaMonth && next === null && !live && (
+                <p class="source">
+                  Elvia readings unavailable{latestHour ? '; showing export data.' : '.'}
+                </p>
+              )}
               {latestHour && (
                 <>
                   <table>
@@ -116,8 +125,8 @@ app.get('/', (c) => {
                     </tbody>
                   </table>
                   <p class="source">
-                    Export data through {osloTime.format(new Date(+latestHour + 3_600_000))} Oslo
-                    time. Not live.
+                    {live ? 'Elvia' : 'Export'} data through{' '}
+                    {osloTime.format(new Date(+latestHour + 3_600_000))} Oslo time.
                   </p>
                 </>
               )}

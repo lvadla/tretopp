@@ -1,0 +1,10 @@
+*
+!Dockerfile
+!package.json
+!bun.lock
+!tsconfig.json
+!public/
+!public/**
+!src/
+!src/**
+src/*.test.ts

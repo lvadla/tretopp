@@ -206,6 +206,6 @@ app.get('/', async (c) => {
 })
 
 export default {
-  hostname: '127.0.0.1',
+  hostname: Bun.env.TRETOPP_HOST ?? '127.0.0.1',
   fetch: app.fetch,
 }

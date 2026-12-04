@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "traits": {
+      "command": "bun",
+      "args": ["x", "--no-install", "traits", "mcp"],
+      "cwd": ".",
+      "env": {
+        "OPENROUTER_API_KEY": "!secret-tool lookup app tretopp service openrouter"
+      },
+      "description": "Derive and check project coding traits"
+    }
+  }
+}

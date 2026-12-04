@@ -23,10 +23,14 @@ nav {
   margin-block: 1rem;
 }
 
-nav span:last-child,
+nav > span:last-child,
 td:last-child,
 th:last-child {
   text-align: right;
+}
+
+nav [aria-disabled='true'] {
+  opacity: 0.55;
 }
 
 section {

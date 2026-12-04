@@ -63,7 +63,15 @@ app.get('/', async (c) => {
               <nav aria-label="Choose month">
                 <span>{previous && <a href={`?month=${previous}`}>← Prev</a>}</span>
                 <strong>{monthLabel.format(new Date(`${requested}-01T00:00:00Z`))}</strong>
-                <span>{next && <a href={`?month=${next}`}>Next →</a>}</span>
+                <span>
+                  {next ? (
+                    <a href={`?month=${next}`}>Next →</a>
+                  ) : (
+                    <span role="link" aria-disabled="true">
+                      Next →
+                    </span>
+                  )}
+                </span>
               </nav>
               <section aria-labelledby="capacity-fee">
                 <h2 id="capacity-fee">Capacity tier{latestHour ? `: ${status.tier}` : ''}</h2>

@@ -29,8 +29,11 @@ export function calculateMonthlyCapacityTier(
     if (day.slice(0, 7) !== month) continue
 
     const peak = dailyPeaks.get(day)
-    if (!peak || reading.wattHours > peak.wattHours ||
-      (reading.wattHours === peak.wattHours && reading.start < peak.start)) {
+    if (
+      !peak ||
+      reading.wattHours > peak.wattHours ||
+      (reading.wattHours === peak.wattHours && reading.start < peak.start)
+    ) {
       dailyPeaks.set(day, reading)
     }
   }
@@ -45,7 +48,8 @@ export function calculateMonthlyCapacityTier(
 
   return {
     peaks,
-    averageKw: peaks.length === CAPACITY_PEAK_COUNT ? totalWh / (CAPACITY_PEAK_COUNT * 1_000) : null,
+    averageKw:
+      peaks.length === CAPACITY_PEAK_COUNT ? totalWh / (CAPACITY_PEAK_COUNT * 1_000) : null,
     higherTierLocked,
     // A peak this large outside the leading days would lock in the increase.
     distinctDayTriggerWh: higherTierLocked ? null : higherTierTotalWh - leadingWh,

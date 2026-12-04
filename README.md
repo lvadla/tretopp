@@ -13,6 +13,13 @@ bun run dev
 
 Open <http://127.0.0.1:3000>. Use `bun run start` to run without watch mode.
 
+## Development commands
+
+```sh
+bun run format        # Format files in place
+bun run check:format  # Check formatting without changing files
+```
+
 ## Preview an Elvia export
 
 Download hourly JSON from **Last ned historikk** in Elvia Min side. Set `ELVIA_EXPORT` to the download's absolute path:

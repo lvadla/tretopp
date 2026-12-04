@@ -24,12 +24,10 @@ test('uses only the highest hour per Oslo day and filters by Oslo month', () => 
 })
 
 test('locks in at exactly 2 kW, not at an average that merely rounds to it', () => {
-  const firstTwo = [
-    hour('2026-11-01T12:00:00Z', 2_400),
-    hour('2026-11-02T12:00:00Z', 1_900),
-  ]
+  const firstTwo = [hour('2026-11-01T12:00:00Z', 2_400), hour('2026-11-02T12:00:00Z', 1_900)]
   const justBelow = calculateMonthlyCapacityTier('2026-11', [
-    ...firstTwo, hour('2026-11-03T12:00:00Z', 1_699),
+    ...firstTwo,
+    hour('2026-11-03T12:00:00Z', 1_699),
   ])
   expect(justBelow.higherTierLocked).toBe(false)
 
@@ -50,9 +48,9 @@ test('with fewer than three days, the average is unavailable but the increase ca
     higherTierLocked: false,
     distinctDayTriggerWh: 2_200,
   })
-  expect(calculateMonthlyCapacityTier('2026-11', [
-    first, hour('2026-11-02T12:00:00Z', 2_200),
-  ])).toMatchObject({
+  expect(
+    calculateMonthlyCapacityTier('2026-11', [first, hour('2026-11-02T12:00:00Z', 2_200)]),
+  ).toMatchObject({
     averageKw: null,
     higherTierLocked: true,
     distinctDayTriggerWh: null,

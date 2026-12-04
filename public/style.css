@@ -1,0 +1,21 @@
+:root {
+  color-scheme: light dark;
+  font-family: ui-monospace, monospace;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 36ch;
+  margin: 2rem auto;
+  padding-inline: 1rem;
+}
+
+h1,
+h2 {
+  font-size: 1rem;
+}
+
+section {
+  border: 1px solid currentColor;
+  padding: 0 1ch;
+}

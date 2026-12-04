@@ -38,6 +38,36 @@ section {
   padding: 0 1ch;
 }
 
+.daily-peaks {
+  margin: 1rem 0;
+}
+
+.daily-peaks-grid {
+  display: grid;
+  grid-template-columns: max-content repeat(var(--chart-days), minmax(0, 1fr));
+  margin-block: 0.75rem;
+  font-size: clamp(0.7rem, 3.2vw, 0.8rem);
+  line-height: 1;
+  text-align: center;
+}
+
+.peak-axis {
+  padding-inline-end: 0.25ch;
+  text-align: right;
+}
+
+.peak-day {
+  justify-self: center;
+}
+
+.peak-day:last-child {
+  justify-self: end;
+}
+
+.daily-peaks .other-peak {
+  color: GrayText;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;

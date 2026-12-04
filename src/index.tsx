@@ -6,6 +6,7 @@ import {
   calculateMonthlyCapacityTier,
   type HourlyReading,
 } from './capacity-tier'
+import { DailyPeaksChart } from './daily-peaks-chart'
 import { createElviaMonthReader } from './elvia-api'
 import { parseElviaExport } from './elvia-export'
 
@@ -173,6 +174,11 @@ app.get('/', async (c) => {
               )}
               {latestHour && (
                 <>
+                  <DailyPeaksChart
+                    month={month}
+                    dailyPeaks={status.dailyPeaks}
+                    tierPeaks={status.peaks}
+                  />
                   <table>
                     <caption>Peak hours · Oslo time</caption>
                     <thead>

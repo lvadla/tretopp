@@ -72,6 +72,7 @@ export function calculateMonthlyCapacityTier(
     .reduce((total, peak) => total + peak.wattHours, 0)
 
   return {
+    dailyPeaks,
     peaks,
     tier,
     monthlyUsageWh,

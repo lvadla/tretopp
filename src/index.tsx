@@ -2,7 +2,6 @@ import { Hono } from 'hono'
 import { html, raw } from 'hono/html'
 import {
   CAPACITY_PEAK_COUNT,
-  CAPACITY_SURCHARGE_KR,
   ELVIA_BILLING_TIME_ZONE,
   calculateMonthlyCapacityTier,
   type HourlyReading,
@@ -15,7 +14,6 @@ const months = exportPath
   ? parseElviaExport(await Bun.file(exportPath).text())
   : new Map<string, HourlyReading[]>()
 const firstMonth = [...months.keys()].sort()[0]
-const surcharge = `+${CAPACITY_SURCHARGE_KR} kr`
 const osloTime = new Intl.DateTimeFormat('en-GB', {
   timeZone: ELVIA_BILLING_TIME_ZONE,
   day: 'numeric',
@@ -31,14 +29,16 @@ const monthLabel = new Intl.DateTimeFormat('en-GB', {
 const stylesheet = await Bun.file(new URL('../public/style.css', import.meta.url)).text()
 
 app.get('/', (c) => {
-  const current = Temporal.Now.plainDateISO(ELVIA_BILLING_TIME_ZONE).toPlainYearMonth()
+  const now = Temporal.Now.zonedDateTimeISO(ELVIA_BILLING_TIME_ZONE)
+  const current = now.toPlainDate().toPlainYearMonth()
   const requested = c.req.query('month') ?? current.toString()
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(requested) || requested > current.toString()) {
     return c.text('Invalid month', 400)
   }
   const month = Temporal.PlainYearMonth.from(requested)
+  const isCurrentMonth = requested === current.toString()
   const readings = months.get(requested) ?? []
-  const status = calculateMonthlyCapacityTier(requested, readings)
+  const status = calculateMonthlyCapacityTier(requested, readings, new Date(now.epochMilliseconds))
   const latestHour = readings.at(-1)?.start
   const previous =
     requested > (firstMonth ?? requested) ? month.subtract({ months: 1 }).toString() : null
@@ -62,28 +62,32 @@ app.get('/', (c) => {
                 <span>{next && <a href={`?month=${next}`}>Next →</a>}</span>
               </nav>
               <section aria-labelledby="capacity-fee">
-                <h2 id="capacity-fee">Elvia capacity fee</h2>
+                <h2 id="capacity-fee">Capacity tier{latestHour ? `: ${status.tier}` : ''}</h2>
                 {!latestHour ? (
                   <p>No meter readings for this month.</p>
                 ) : (
                   <>
-                    <p>
-                      <strong>
-                        {surcharge} {status.higherTierLocked ? 'locked in' : 'not triggered'}
-                      </strong>
-                    </p>
                     <p>
                       Peak average:{' '}
                       {status.averageKw == null
                         ? `Fewer than ${CAPACITY_PEAK_COUNT} days`
                         : `${status.averageKw.toFixed(3)} kW`}
                     </p>
-                    {next === null && status.distinctDayTriggerWh !== null && (
-                      <p>
-                        A day outside the top {CAPACITY_PEAK_COUNT - 1} at{' '}
-                        {(status.distinctDayTriggerWh / 1_000).toFixed(3)} kW would trigger{' '}
-                        {surcharge}.
-                      </p>
+                    {status.nextTier ? (
+                      <>
+                        <p>
+                          <strong>Next tier: {status.tier + 1}</strong>
+                        </p>
+                        <p>
+                          Next tier’s average: {status.nextTier.above ? 'above ' : ''}
+                          {status.nextTier.kw.toFixed(2)} kW
+                          <br />
+                          Next tier’s threshold:{' '}
+                          {(status.nextTier.hourlyThresholdWh / 1_000).toFixed(2)} kW
+                        </p>
+                      </>
+                    ) : (
+                      <p>Highest tier.</p>
                     )}
                   </>
                 )}

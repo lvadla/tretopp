@@ -4,10 +4,10 @@
   "type": "module",
   "scripts": {
     "check:format": "oxfmt --check .",
+    "check:types": "tsc",
     "dev": "bun --watch src/index.tsx",
     "format": "oxfmt .",
-    "start": "bun src/index.tsx",
-    "typecheck": "tsc"
+    "start": "bun src/index.tsx"
   },
   "dependencies": {
     "hono": "^4.13.23"

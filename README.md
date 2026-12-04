@@ -18,6 +18,7 @@ Open <http://127.0.0.1:3000>. Use `bun run start` to run without watch mode.
 ```sh
 bun run format        # Format files in place
 bun run check:format  # Check formatting without changing files
+bun run check:types   # Check TypeScript types
 ```
 
 ## Preview an Elvia export

@@ -48,6 +48,7 @@ const monthLabel = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
   month: 'long',
 })
+const usageFormatter = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 })
 const stylesheet = await Bun.file(new URL('../public/style.css', import.meta.url)).text()
 const timestampAges = await Bun.file(new URL('../public/timestamp-ages.js', import.meta.url)).text()
 
@@ -137,6 +138,13 @@ app.get('/', async (c) => {
                       {status.averageKw == null
                         ? `Fewer than ${CAPACITY_PEAK_COUNT} days`
                         : `${status.averageKw.toFixed(3)} kW`}
+                      <br />
+                      Today’s peak:{' '}
+                      {!isCurrentMonth
+                        ? '----'
+                        : status.candidateDayPeakWh == null
+                          ? 'No reading yet'
+                          : `${(status.candidateDayPeakWh / 1_000).toFixed(3)} kW`}
                     </p>
                     {status.nextTier ? (
                       <>
@@ -154,6 +162,7 @@ app.get('/', async (c) => {
                     ) : (
                       <p>Highest tier.</p>
                     )}
+                    <p>Month usage: {usageFormatter.format(status.monthlyUsageWh / 1_000)} kWh</p>
                   </>
                 )}
               </section>

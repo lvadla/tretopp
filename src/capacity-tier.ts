@@ -39,10 +39,12 @@ export function calculateMonthlyCapacityTier(
   candidateDay?: Date,
 ) {
   const dailyPeaks = new Map<string, HourlyReading>()
+  let monthlyUsageWh = 0
 
   for (const reading of readings) {
     const day = billingDay(reading.start)
     if (day.slice(0, 7) !== month) continue
+    monthlyUsageWh += reading.wattHours
 
     const peak = dailyPeaks.get(day)
     if (
@@ -72,6 +74,8 @@ export function calculateMonthlyCapacityTier(
   return {
     peaks,
     tier,
+    monthlyUsageWh,
+    candidateDayPeakWh: day ? (dailyPeaks.get(day)?.wattHours ?? null) : null,
     averageKw: peaks.length === CAPACITY_PEAK_COUNT ? totalWh / whPerAverageKw : null,
     nextTier: cutoff ? { ...cutoff, hourlyThresholdWh: cutoffTotalWh(cutoff) - otherDaysWh } : null,
   }

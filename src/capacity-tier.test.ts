@@ -19,6 +19,7 @@ test('uses only the highest hour per Oslo day and filters by Oslo month', () => 
   ])
 
   expect(result.peaks).toEqual(peaks)
+  expect(result.monthlyUsageWh).toBe(8_000)
   expect(result.tier).toBe(1)
   expect(result.nextTier).toEqual({ kw: 2, hourlyThresholdWh: 1_700 })
 })
@@ -59,12 +60,16 @@ test('with fewer than three days, the average is unavailable but a tier can alre
 
 test('the next-tier hour replaces an existing peak on the same day', () => {
   const today = new Date('2026-11-03T20:00:00Z')
+  const todayPeak = hour('2026-11-03T12:00:00Z', 3_500)
   const readings = [
     hour('2026-11-01T12:00:00Z', 2_500),
     hour('2026-11-02T12:00:00Z', 2_400),
-    hour('2026-11-03T12:00:00Z', 3_500),
+    todayPeak,
+    hour('2026-11-03T13:00:00Z', 1_200),
   ]
-  expect(calculateMonthlyCapacityTier('2026-11', readings, today).nextTier).toEqual({
+  const before = calculateMonthlyCapacityTier('2026-11', readings, today)
+  expect(before.candidateDayPeakWh).toBe(todayPeak.wattHours)
+  expect(before.nextTier).toEqual({
     kw: 5,
     hourlyThresholdWh: 10_100,
   })

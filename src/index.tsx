@@ -7,6 +7,7 @@ import {
   type HourlyReading,
 } from './capacity-tier'
 import { DailyPeaksChart } from './daily-peaks-chart'
+import { formatArchivedDataUpTo, formatMonthLabel, formatPeakHour, formatTimestamp } from './date'
 import { createElviaMonthReader } from './elvia-api'
 import { parseElviaExport } from './elvia-export'
 
@@ -18,37 +19,6 @@ const months = exportPath
   ? parseElviaExport(await Bun.file(exportPath).text())
   : new Map<string, HourlyReading[]>()
 const firstExportMonth = [...months.keys()].sort()[0]
-const osloTime = new Intl.DateTimeFormat('en-GB', {
-  timeZone: ELVIA_BILLING_TIME_ZONE,
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-const timeWithSecondsFormatter = new Intl.DateTimeFormat('en-GB', {
-  timeZone: ELVIA_BILLING_TIME_ZONE,
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-})
-const calendarDateFormatter = new Intl.DateTimeFormat('en-GB', {
-  timeZone: ELVIA_BILLING_TIME_ZONE,
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-})
-
-function formatTimestamp(timestamp: Date, today: Date) {
-  const time = timeWithSecondsFormatter.format(timestamp)
-  const date = calendarDateFormatter.format(timestamp)
-  return date === calendarDateFormatter.format(today) ? time : `${date}, ${time}`
-}
-
-const monthLabel = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'UTC',
-  year: 'numeric',
-  month: 'long',
-})
 const usageFormatter = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 })
 const stylesheet = await Bun.file(new URL('../public/style.css', import.meta.url)).text()
 const timestampAges = await Bun.file(new URL('../public/timestamp-ages.js', import.meta.url)).text()
@@ -115,7 +85,9 @@ app.get('/', async (c) => {
                     <dt>Data up to:</dt>
                     <dd>
                       <time datetime={readingsThrough.toISOString()}>
-                        {formatTimestamp(readingsThrough, renderedAt)}
+                        {isCurrentMonth
+                          ? formatTimestamp(readingsThrough, renderedAt)
+                          : formatArchivedDataUpTo(readingsThrough)}
                       </time>
                       <span data-age="" />
                     </dd>
@@ -125,7 +97,7 @@ app.get('/', async (c) => {
               <h1>Tretopp</h1>
               <nav aria-label="Choose month">
                 <span>{previous && <a href={`?month=${previous}`}>← Prev</a>}</span>
-                <strong>{monthLabel.format(new Date(`${requested}-01T00:00:00Z`))}</strong>
+                <strong>{formatMonthLabel(month)}</strong>
                 <span>
                   {next ? (
                     <a href={`?month=${next}`}>Next →</a>
@@ -200,7 +172,7 @@ app.get('/', async (c) => {
                         <tr>
                           <td>
                             <time datetime={peak.start.toISOString()}>
-                              {osloTime.format(peak.start)}
+                              {formatPeakHour(peak.start)}
                             </time>
                           </td>
                           <td>{(peak.wattHours / 1_000).toFixed(3)}</td>

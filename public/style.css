@@ -57,6 +57,26 @@ th {
   border-bottom: 1px solid currentColor;
 }
 
+.freshness {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 1ch;
+}
+
+.freshness dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  column-gap: 1ch;
+  margin: 0;
+}
+
+.freshness [data-age] {
+  justify-self: end;
+  white-space: nowrap;
+  color: GrayText;
+}
+
+.freshness,
 .source {
   font-size: 0.875rem;
 }

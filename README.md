@@ -1,6 +1,6 @@
 # Tretopp
 
-A plain-text-style scoreboard for the Elvia capacity fee. Bun runs Hono, which renders the page as HTML. There is no client JavaScript or CSS build step.
+A plain-text view of your Elvia capacity tier. Bun runs Hono, which renders the page as HTML. There is no CSS build step, and JavaScript is used only for progressive enhancements.
 
 ## Run locally
 

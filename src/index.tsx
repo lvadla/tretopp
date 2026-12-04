@@ -24,12 +24,32 @@ const osloTime = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit',
   minute: '2-digit',
 })
+const timeWithSecondsFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: ELVIA_BILLING_TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+})
+const calendarDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: ELVIA_BILLING_TIME_ZONE,
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+})
+
+function formatTimestamp(timestamp: Date, today: Date) {
+  const time = timeWithSecondsFormatter.format(timestamp)
+  const date = calendarDateFormatter.format(timestamp)
+  return date === calendarDateFormatter.format(today) ? time : `${date}, ${time}`
+}
+
 const monthLabel = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
   year: 'numeric',
   month: 'long',
 })
 const stylesheet = await Bun.file(new URL('../public/style.css', import.meta.url)).text()
+const timestampAges = await Bun.file(new URL('../public/timestamp-ages.js', import.meta.url)).text()
 
 app.get('/', async (c) => {
   const now = Temporal.Now.zonedDateTimeISO(ELVIA_BILLING_TIME_ZONE)
@@ -44,6 +64,8 @@ app.get('/', async (c) => {
   const readings = live?.readings ?? months.get(requested) ?? []
   const status = calculateMonthlyCapacityTier(requested, readings, new Date(now.epochMilliseconds))
   const latestHour = readings.at(-1)?.start
+  const readingsThrough = latestHour && new Date(+latestHour + 3_600_000)
+  const renderedAt = new Date()
   const previous =
     requested > (firstMonth ?? requested) ? month.subtract({ months: 1 }).toString() : null
   const next = requested < current.toString() ? month.add({ months: 1 }).toString() : null
@@ -59,7 +81,38 @@ app.get('/', async (c) => {
           </head>
           <body>
             <main>
-              <h1>Tretopp / Elvia</h1>
+              <dl class="freshness" aria-label="Timestamps in Oslo time">
+                <dt>Page loaded:</dt>
+                <dd>
+                  <time datetime={renderedAt.toISOString()}>
+                    {formatTimestamp(renderedAt, renderedAt)}
+                  </time>
+                  <span data-age="" />
+                </dd>
+                {live && (
+                  <>
+                    <dt>Data fetched:</dt>
+                    <dd>
+                      <time datetime={live.fetchedAt.toISOString()}>
+                        {formatTimestamp(live.fetchedAt, renderedAt)}
+                      </time>
+                      <span data-age="" />
+                    </dd>
+                  </>
+                )}
+                {readingsThrough && (
+                  <>
+                    <dt>Data up to:</dt>
+                    <dd>
+                      <time datetime={readingsThrough.toISOString()}>
+                        {formatTimestamp(readingsThrough, renderedAt)}
+                      </time>
+                      <span data-age="" />
+                    </dd>
+                  </>
+                )}
+              </dl>
+              <h1>Tretopp</h1>
               <nav aria-label="Choose month">
                 <span>{previous && <a href={`?month=${previous}`}>← Prev</a>}</span>
                 <strong>{monthLabel.format(new Date(`${requested}-01T00:00:00Z`))}</strong>
@@ -106,7 +159,7 @@ app.get('/', async (c) => {
               </section>
               {readElviaMonth && next === null && !live && (
                 <p class="source">
-                  Elvia readings unavailable{latestHour ? '; showing export data.' : '.'}
+                  Live readings unavailable{latestHour ? '; showing export data.' : '.'}
                 </p>
               )}
               {latestHour && (
@@ -132,13 +185,10 @@ app.get('/', async (c) => {
                       ))}
                     </tbody>
                   </table>
-                  <p class="source">
-                    {live ? 'Elvia' : 'Export'} data through{' '}
-                    {osloTime.format(new Date(+latestHour + 3_600_000))} Oslo time.
-                  </p>
                 </>
               )}
             </main>
+            <script>{raw(timestampAges)}</script>
           </body>
         </html>
       )}`,

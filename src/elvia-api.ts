@@ -38,7 +38,10 @@ export async function fetchElviaMeterValues(token: string, start: Date, end: Dat
   return values
 }
 
-type LiveMonth = { readings: HourlyReading[] }
+type LiveMonth = {
+  readings: HourlyReading[]
+  fetchedAt: Date
+}
 
 export function createElviaMonthReader(token: string) {
   let cache:
@@ -79,7 +82,7 @@ export function createElviaMonthReader(token: string) {
           return [{ start, wattHours: Math.round(row.value * 1_000) }]
         })
         readings.sort((a, b) => +a.start - +b.start)
-        return (entry.result = { readings })
+        return (entry.result = { readings, fetchedAt: new Date() })
       })
       .catch(() => entry.result)
       .finally(() => {

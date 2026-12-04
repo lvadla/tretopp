@@ -32,6 +32,7 @@ export function DailyPeaksChart({
     minimumStepWh,
     Math.ceil(maxWh / (rowCount * minimumStepWh)) * minimumStepWh,
   )
+  const tick = (level: number) => ((level * stepWh) / 1_000).toFixed(1)
   const dayLabels = [1, 10, 20, 30]
   const description = columns
     .flatMap((peak, index) =>
@@ -56,7 +57,7 @@ export function DailyPeaksChart({
           const level = rowCount - i
           return (
             <>
-              <span class="peak-axis">{level % 2 === 0 && (level * stepWh) / 1_000} |</span>
+              <span class="peak-axis">{level % 2 === 0 && tick(level)} |</span>
               {columns.map((peak) => (
                 <span class={peak && !counted.has(peak) ? 'other-peak' : undefined}>
                   {peak && peakCell(peak, level - 1, stepWh)}
@@ -65,7 +66,7 @@ export function DailyPeaksChart({
             </>
           )
         })}
-        <span class="peak-axis">0 +</span>
+        <span class="peak-axis">{tick(0)} +</span>
         {columns.map((peak) => (
           <span>{peak && counted.has(peak) ? '^' : '-'}</span>
         ))}

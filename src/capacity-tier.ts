@@ -1,5 +1,6 @@
 export const ELVIA_BILLING_TIME_ZONE = 'Europe/Oslo'
 export const CAPACITY_PEAK_COUNT = 3
+export const CAPACITY_SURCHARGE_KR = 100
 
 function billingDay(time: Date) {
   return Temporal.Instant.fromEpochMilliseconds(time.getTime())

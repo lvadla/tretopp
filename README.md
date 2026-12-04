@@ -13,4 +13,12 @@ bun run dev
 
 Open <http://127.0.0.1:3000>. Use `bun run start` to run without watch mode.
 
-The initial page is a scaffold and does not fetch meter readings. Keep real Elvia exports and API tokens out of Git.
+## Preview an Elvia export
+
+Download hourly JSON from **Last ned historikk** in Elvia Min side. Set `ELVIA_EXPORT` to the download's absolute path:
+
+```sh
+ELVIA_EXPORT=/absolute/path/to/export.json bun run dev
+```
+
+The app reads the export at startup. It shows the current month and links to previous months; the timestamp reflects the export, not live readings. Restart to use a newer file. Keep exports and API tokens out of Git.

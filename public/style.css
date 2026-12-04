@@ -15,7 +15,44 @@ h2 {
   font-size: 1rem;
 }
 
+nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 1ch;
+  align-items: center;
+  margin-block: 1rem;
+}
+
+nav span:last-child,
+td:last-child,
+th:last-child {
+  text-align: right;
+}
+
 section {
   border: 1px solid currentColor;
   padding: 0 1ch;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 1rem;
+}
+
+caption,
+th {
+  text-align: left;
+}
+
+caption {
+  font-weight: bold;
+}
+
+th {
+  border-bottom: 1px solid currentColor;
+}
+
+.source {
+  font-size: 0.875rem;
 }

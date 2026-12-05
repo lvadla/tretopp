@@ -2,6 +2,8 @@
 
 A plain-text view of your Elvia capacity tier. Bun runs Hono, which renders the page as HTML. There is no CSS build step, and JavaScript is used only for progressive enhancements.
 
+![Tretopp showing the monthly capacity tier, daily peaks chart, and peak hours table](docs/screenshot.png)
+
 ## Run locally
 
 With Bun installed:

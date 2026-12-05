@@ -1,2 +1,5 @@
 #!/bin/sh
+set -e
+
+bun run check:format
 exec bun scripts/check-staged-traits.ts

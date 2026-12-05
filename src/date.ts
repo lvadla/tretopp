@@ -1,9 +1,12 @@
 import { ELVIA_BILLING_TIME_ZONE } from './capacity-tier'
 
-const osloTime = new Intl.DateTimeFormat('en-GB', {
+const shortDayFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: ELVIA_BILLING_TIME_ZONE,
   day: 'numeric',
   month: 'short',
+})
+const hourFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: ELVIA_BILLING_TIME_ZONE,
   hour: '2-digit',
   minute: '2-digit',
 })
@@ -30,7 +33,9 @@ export function formatArchivedDataUpTo(timestamp: Date) {
   const boundary = Temporal.Instant.fromEpochMilliseconds(timestamp.getTime()).toZonedDateTimeISO(
     ELVIA_BILLING_TIME_ZONE,
   )
-  if (!boundary.equals(boundary.startOfDay())) return osloTime.format(timestamp)
+  if (!boundary.equals(boundary.startOfDay())) {
+    return `${formatShortDay(timestamp)}, ${formatHour(timestamp)}`
+  }
   // Midnight is the end of the previous day’s last reading, not a reading for the new day.
   return boundary.toPlainDate().subtract({ days: 1 }).toLocaleString('en-GB', {
     day: 'numeric',
@@ -43,8 +48,13 @@ const monthLabel = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
   month: 'long',
 })
-export function formatPeakHour(timestamp: Date) {
-  return osloTime.format(timestamp)
+
+export function formatShortDay(timestamp: Date) {
+  return shortDayFormatter.format(timestamp)
+}
+
+export function formatHour(timestamp: Date) {
+  return hourFormatter.format(timestamp)
 }
 
 export function formatMonthLabel(month: Temporal.PlainYearMonth) {

@@ -7,7 +7,13 @@ import {
   type HourlyReading,
 } from './capacity-tier'
 import { DailyPeaksChart } from './daily-peaks-chart'
-import { formatArchivedDataUpTo, formatMonthLabel, formatPeakHour, formatTimestamp } from './date'
+import {
+  formatArchivedDataUpTo,
+  formatHour,
+  formatMonthLabel,
+  formatShortDay,
+  formatTimestamp,
+} from './date'
 import { createElviaMonthReader } from './elvia-api'
 import { parseElviaExport } from './elvia-export'
 
@@ -126,19 +132,21 @@ app.get('/', async (c) => {
                     tierPeaks={status.peaks}
                   />
                   <table>
-                    <caption>Peak hours · Oslo time</caption>
+                    <caption>Peak hours this month</caption>
                     <thead>
                       <tr>
-                        <th scope="col">Hour starts</th>
+                        <th scope="col">Day</th>
+                        <th scope="col">Hour starting at</th>
                         <th scope="col">kW</th>
                       </tr>
                     </thead>
                     <tbody>
                       {status.peaks.map((peak) => (
                         <tr>
+                          <td>{formatShortDay(peak.start)}</td>
                           <td>
                             <time datetime={peak.start.toISOString()}>
-                              {formatPeakHour(peak.start)}
+                              {formatHour(peak.start)}
                             </time>
                           </td>
                           <td>{(peak.wattHours / 1_000).toFixed(3)}</td>
